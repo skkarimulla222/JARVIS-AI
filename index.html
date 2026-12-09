@@ -3,51 +3,261 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>JARVIS AI</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JARVIS AI STUDIO</title>
 <style>
-body {
-  background: #080d1c;
-  color: #00eaff;
-  font-family: Arial;
-  text-align: center;
-  padding: 30px;
+*{box-sizing:border-box}
+body{
+ margin:0;background:#080d1c;color:#fff;
+ font-family:Arial,sans-serif;padding:18px;
 }
-h1 { margin-top: 60px; }
-button {
-  background: #102c48;
-  color: #00eaff;
-  border: 1px solid #00eaff;
-  padding: 15px 25px;
-  border-radius: 12px;
-  font-size: 18px;
+header{text-align:center;padding:20px 0}
+h1{color:#00eaff;letter-spacing:3px}
+header p{color:#9caecb}
+nav{display:flex;gap:8px;overflow-x:auto}
+nav button,.action{
+ background:#142844;color:#00eaff;
+ border:1px solid #087fa9;padding:12px;
+ border-radius:12px;font-size:14px;
 }
-#response { color: white; margin-top: 25px; }
+nav button{flex:1;min-width:85px}
+section{
+ display:none;margin-top:22px;
+ background:#101b30;padding:17px;
+ border:1px solid #183b5c;border-radius:16px;
+}
+section.active{display:block}
+h2{color:#00dfff}
+input,textarea{
+ width:100%;padding:13px;margin:9px 0;
+ border-radius:10px;background:#071326;
+ color:white;border:1px solid #17618b;
+}
+button{cursor:pointer}
+.action{margin:5px 2px}
+canvas{
+ width:100%;max-height:380px;
+ object-fit:contain;background:#050a12;
+ border-radius:12px;margin-top:12px;
+}
+#chat{white-space:pre-wrap;line-height:1.6;
+ background:#071326;padding:14px;border-radius:12px;
+ margin-top:12px;min-height:80px;overflow-wrap:anywhere}
+label{color:#9fcce0}
+footer{text-align:center;color:#66839d;margin:30px 0}
 </style>
 </head>
 <body>
+
+<header>
 <h1>⚡ JARVIS AI</h1>
-<p>Your Personal AI Assistant</p>
-<button onclick="startJarvis()">🎤 Activate JARVIS</button>
-<div id="response">System Ready...</div>
+<p>YOUR PERSONAL AI CREATIVE STUDIO</p>
+<div id="status">● SYSTEM ONLINE</div>
+</header>
+
+<nav>
+<button onclick="tab('home')">Home</button>
+<button onclick="tab('chat')">AI Chat</button>
+<button onclick="tab('photo')">Photo</button>
+<button onclick="tab('video')">Video</button>
+</nav>
+
+<section id="home" class="active">
+<h2>Welcome Karim</h2>
+<p>Your personal AI assistant is ready.</p>
+<p>🧠 Gemini AI Assistant</p>
+<p>📸 Photo Editing Studio</p>
+<p>🎬 Video Creation Studio</p>
+<p>🎤 Telugu & English Voice</p>
+<p>🚀 More features coming soon</p>
+</section>
+
+<section id="chat">
+<h2>JARVIS AI CHAT</h2>
+<div id="chatbox">Hello Karim! How can I help you?</div>
+<textarea id="message" placeholder="Ask JARVIS anything..."></textarea>
+<button class="action" onclick="askAI()">Send Message</button>
+<button class="action" onclick="listen()">🎤 Speak</button>
+<button class="action" onclick="stopVoice()">Stop Voice</button>
+</section>
+
+<section id="photo">
+<h2>📸 AI PHOTO STUDIO</h2>
+<label>Select your photo</label>
+<input type="file" id="photoFile" accept="image/*">
+<canvas id="photoCanvas"></canvas>
+<p>Brightness</p>
+<input type="range" id="bright" min="0" max="200" value="100">
+<p>Contrast</p>
+<input type="range" id="contrast" min="0" max="200" value="100">
+<p>Saturation</p>
+<input type="range" id="saturation" min="0" max="200" value="100">
+<button class="action" onclick="filterPhoto()">Apply Filters</button>
+<button class="action" onclick="resetPhoto()">Reset</button>
+<button class="action" onclick="downloadPhoto()">Download Photo</button>
+</section>
+
+<section id="video">
+<h2>🎬 VIDEO CREATOR</h2>
+<p>Select multiple photos to create a slideshow video.</p>
+<input type="file" id="videoFiles" accept="image/*" multiple>
+<p id="videoStatus">Select photos to begin.</p>
+<canvas id="videoCanvas"></canvas>
+<button class="action" onclick="createVideo()">Create Video</button>
+<a id="videoDownload" style="display:none;color:#00eaff" download="jarvis-video.webm">Download Video</a>
+</section>
+
+<footer>JARVIS AI STUDIO • BUILT FOR KARIM</footer>
 
 <script>
-function startJarvis() {
-  const text = document.getElementById("response");
-  const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!Speech) {
-    text.innerText = "Voice recognition not supported. Try Chrome.";
-    return;
-  }
-  const recognition = new Speech();
-  recognition.lang = "en-IN";
-  recognition.onresult = function(event) {
-    let command = event.results[0][0].transcript;
-    text.innerText = "You said: " + command;
-    let msg = new SpeechSynthesisUtterance("Hello Karim. JARVIS is online.");
-    speechSynthesis.speak(msg);
+const API_URL="https://jarvis-ai-backend.skkarimulla222.workers.dev/";
+
+function tab(id){
+ document.querySelectorAll("section").forEach(s=>s.classList.remove("active"));
+ document.getElementById(id).classList.add("active");
+}
+
+async function askAI(){
+ const input=document.getElementById("message");
+ const box=document.getElementById("chatbox");
+ const message=input.value.trim();
+ if(!message)return;
+ box.textContent="You: "+message+"\nJARVIS is thinking...";
+ try{
+  const r=await fetch(API_URL,{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({message})
+  });
+  const d=await r.json();
+  if(!r.ok)throw Error(d.error||"Request failed");
+  const reply=d.reply||"No reply";
+  box.textContent="You: "+message+"\n\nJARVIS: "+reply;
+  const speech=new SpeechSynthesisUtterance(reply);
+  speech.lang=/[\u0C00-\u0C7F]/.test(reply)?"te-IN":"en-IN";
+  speechSynthesis.speak(speech);
+ }catch(e){box.textContent="Connection error: "+e.message;}
+ input.value="";
+}
+
+function listen(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){alert("Please use Chrome browser");return;}
+ const rec=new SR();
+ rec.lang="te-IN";
+ rec.onresult=e=>{
+  document.getElementById("message").value=e.results[0][0].transcript;
+  askAI();
+ };
+ rec.start();
+}
+function stopVoice(){speechSynthesis.cancel();}
+
+const pc=document.getElementById("photoCanvas");
+const pctx=pc.getContext("2d");
+let originalPhoto=null;
+
+document.getElementById("photoFile").onchange=e=>{
+ const file=e.target.files[0];
+ if(!file)return;
+ const img=new Image();
+ img.onload=()=>{
+  originalPhoto=img;
+  pc.width=img.naturalWidth;
+  pc.height=img.naturalHeight;
+  resetPhoto();
+ };
+ img.src=URL.createObjectURL(file);
+};
+
+function filterPhoto(){
+ if(!originalPhoto)return;
+ pctx.filter=
+ `brightness(${bright.value}%) contrast(${contrast.value}%) saturate(${saturation.value}%)`;
+ pctx.drawImage(originalPhoto,0,0,pc.width,pc.height);
+ pctx.filter="none";
+}
+function resetPhoto(){
+ if(!originalPhoto)return;
+ bright.value=100;
+ contrast.value=100;
+ saturation.value=100;
+ pctx.filter="none";
+ pctx.drawImage(originalPhoto,0,0,pc.width,pc.height);
+}
+function downloadPhoto(){
+ if(!originalPhoto){alert("Select a photo first");return;}
+ const a=document.createElement("a");
+ a.download="jarvis-edited-photo.png";
+ a.href=pc.toDataURL("image/png");
+ a.click();
+}
+
+["bright","contrast","saturation"].forEach(id=>{
+ document.getElementById(id).oninput=filterPhoto;
+});
+
+let videoImages=[];
+document.getElementById("videoFiles").onchange=async e=>{
+ videoImages=[];
+ for(const file of e.target.files){
+  const url=URL.createObjectURL(file);
+  const img=new Image();
+  img.src=url;
+  await new Promise((resolve,reject)=>{
+   img.onload=resolve;
+   img.onerror=reject;
+  });
+  videoImages.push(img);
+ }
+ document.getElementById("videoStatus").textContent=
+ videoImages.length+" photos ready.";
+};
+
+async function createVideo(){
+ if(!videoImages.length){
+  alert("Select at least one photo");
+  return;
+ }
+ if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){
+  alert("Video recording is not supported in this browser.");
+  return;
+ }
+ const c=document.getElementById("videoCanvas");
+ const ctx=c.getContext("2d");
+ c.width=720;c.height=1280;
+ const stream=c.captureStream(30);
+ const mime=MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
+ ? "video/webm;codecs=vp9":"video/webm";
+ const recorder=new MediaRecorder(stream,{mimeType:mime});
+ const chunks=[];
+ recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+ const finished=new Promise(resolve=>{
+  recorder.onstop=()=>{
+   const blob=new Blob(chunks,{type:"video/webm"});
+   const url=URL.createObjectURL(blob);
+   const link=document.getElementById("videoDownload");
+   link.href=url;
+   link.style.display="inline-block";
+   document.getElementById("videoStatus").textContent="Video ready!";
+   stream.getTracks().forEach(t=>t.stop());
+   resolve();
   };
-  recognition.start();
+ });
+ recorder.start();
+ for(let i=0;i<videoImages.length;i++){
+  const img=videoImages[i];
+  ctx.fillStyle="#080d1c";
+  ctx.fillRect(0,0,c.width,c.height);
+  const scale=Math.min(c.width/img.width,c.height/img.height);
+  const w=img.width*scale,h=img.height*scale;
+  ctx.drawImage(img,(c.width-w)/2,(c.height-h)/2,w,h);
+  document.getElementById("videoStatus").textContent=
+  "Creating video: "+(i+1)+"/"+videoImages.length;
+  await new Promise(r=>setTimeout(r,2500));
+ }
+ recorder.stop();
+ await finished;
 }
 </script>
 </body>
